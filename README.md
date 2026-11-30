@@ -31,8 +31,11 @@ frequent trading (a full-size round trip costs ~15–43 bps while a typical
   Tier A buys a 3-bar dip below −12 bps (take-profit 40 bps) or an 8-bar dip
   below −10 bps (take-profit 60 bps), only while the 30-bar return is above
   −20 bps. Tier B fires when the bot is ≥ 3 trades behind its pace and the
-  8-bar return is below −5 bps. Tier C is a timer: when ≥ 2 trades behind
-  pace it buys on any bar and holds at most 2 bars. Every cycle exits on
+  8-bar return is below −5 bps, and Tier C is a timer: when ≥ 2 trades behind
+  pace it buys on any bar and holds at most 2 bars — both under the same
+  30-bar trend guard (no sleeve buy while the 30-bar return is below −20 bps),
+  so no sleeve cycle buys into a steep selloff; the pace recovers when the
+  trend stabilises. Every cycle exits on
   take-profit, a 40 bps stop-loss, an 8-bar reversal above +10 bps, or a
   12-bar max hold. The pace is one trade per 9 scored bars.
 
@@ -50,10 +53,10 @@ produce byte-identical replies.
 
 | Metric | Result |
 | --- | --- |
-| Net PnL | **+$2.24** (dev gate: > $0) |
+| Net PnL | **+$2.31** (dev gate: > $0) |
 | Trades | 156 |
 | Max drawdown | 153 bps (1.53%, bar: ≤ 25%) |
-| Trades in any rolling 240-bar window | 21–26 (minimum 21, bar: ≥ 20) |
+| Trades in any rolling 240-bar window | 21–29 (minimum 21, bar: ≥ 20) |
 
 The rolling-window numbers are what matter for the race: in every 4-hour
 slice of the dev data the bot clears the 20-trade bar with margin, while the

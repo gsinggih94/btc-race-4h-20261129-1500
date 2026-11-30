@@ -19,9 +19,14 @@ Strategy — two sleeves, one open position, all integer math, fully determinist
   lowest possible cost.  Tier A buys a 3-bar dip < -12 bps (take-profit 40 bps)
   or an 8-bar dip < -10 bps (take-profit 60 bps), only while the 30-bar return
   is above -20 bps.  Tier B fires when the bot is >= 3 trades behind its pace
-  and the 8-bar return is < -5 bps.  Tier C is a timer: when >= 2 trades
-  behind pace it buys on any bar and holds at most 2 bars.  Every sleeve
-  cycle exits on take-profit, a 40 bps stop-loss, an 8-bar reversal
+  and the 8-bar return is < -5 bps, also only while the 30-bar return is above
+  -20 bps.  Tier C is a timer: when >= 2 trades behind pace it buys on any bar
+  and holds at most 2 bars, again only while the 30-bar return is above
+  -20 bps.  The shared trend guard keeps every sleeve cycle from buying into
+  a steep 30-bar selloff (buying a falling knife is the sleeve's most expensive
+  failure at ~6 bps a round trip); the pace simply recovers later, when the
+  trend stabilises, because "behind pace" only grows while the guard holds.
+  Every sleeve cycle exits on take-profit, a 40 bps stop-loss, an 8-bar reversal
   (> +10 bps), or a 12-bar max hold.  The pace is one trade per 9 scored
   bars, counted from the end of the 40-bar history build-up.
 * Cash discipline: every core buy leaves a $120 cash reserve so the sleeve
@@ -30,8 +35,8 @@ Strategy — two sleeves, one open position, all integer math, fully determinist
   while the core still holds (engine rule: a sell must be worth >= $100 at
   the latest close unless it empties the whole position).
 
-Backtest on the frozen 24h dev window (1,440 bars): net PnL +$2.24, 156
-trades, max drawdown 153 bps.  Rolling 240-bar windows: 21-26 trades
+Backtest on the frozen 24h dev window (1,440 bars): net PnL +$2.31, 156
+trades, max drawdown 153 bps.  Rolling 240-bar windows: 21-29 trades
 (minimum 21, the bar is 20), max drawdown <= 25% by a wide margin.
 
 Determinism: integer arithmetic only, no clock, no environment, no random,
@@ -215,9 +220,9 @@ class Bot:
                 tier = "A3"
             elif rf is not None and rf < -SLEEVE_EMIN and (r30 is None or r30 > -SLEEVE_TREND_OK):
                 tier = "A8"
-            elif behind >= TIER_B_BEHIND and rf is not None and rf < -SLEEVE_EMIN_LOOSE:
+            elif behind >= TIER_B_BEHIND and rf is not None and rf < -SLEEVE_EMIN_LOOSE and (r30 is None or r30 > -SLEEVE_TREND_OK):
                 tier = "B"
-            elif behind >= TIER_C_BEHIND:
+            elif behind >= TIER_C_BEHIND and (r30 is None or r30 > -SLEEVE_TREND_OK):
                 tier = "C"
             if tier is not None:
                 size = min(SLEEVE_TRANCHE, cash)
